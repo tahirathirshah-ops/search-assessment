@@ -38,5 +38,9 @@ export async function searchProducts({ q, category, page, size, signal }) {
     throw new Error(GENERIC_ERROR);
   }
 
-  return response.json();
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(GENERIC_ERROR);
+  }
 }

@@ -3,6 +3,7 @@ import { searchProducts } from "./api.js";
 import { formatPriceCents } from "./format.js";
 
 const PAGE_SIZE = 20;
+const MAX_PAGE = 1000;
 const DEBOUNCE_MS = 300;
 const MAX_QUERY_LENGTH = 80;
 const CATEGORIES = ["TOOLS", "OFFICE", "ELECTRONICS"];
@@ -79,7 +80,10 @@ export default function App() {
     if (!result || result.totalPages === 0) {
       return;
     }
-    setSearch((prev) => ({ ...prev, page: Math.min(result.totalPages - 1, prev.page + 1) }));
+    setSearch((prev) => ({
+      ...prev,
+      page: Math.min(MAX_PAGE, result.totalPages - 1, prev.page + 1),
+    }));
   }
 
   const total = result?.total ?? 0;
@@ -87,7 +91,7 @@ export default function App() {
   const items = result?.items ?? [];
   const currentPageLabel = totalPages === 0 ? 0 : search.page + 1;
   const isFirstPage = search.page <= 0;
-  const isLastPage = !result || totalPages === 0 || search.page + 1 >= totalPages;
+  const isLastPage = !result || totalPages === 0 || search.page + 1 >= totalPages || search.page >= MAX_PAGE;
 
   let statusMessage = "";
   if (loading) {
@@ -148,9 +152,7 @@ export default function App() {
           {statusMessage}
         </p>
         {loading && (
-          <div className="spinner-border spinner-border-sm text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
+          <div className="spinner-border spinner-border-sm text-primary" aria-hidden="true" />
         )}
       </div>
 
@@ -214,6 +216,12 @@ export default function App() {
           Next
         </button>
       </nav>
+
+      {totalPages > MAX_PAGE + 1 && (
+        <p className="text-body-secondary small text-center mt-2 mb-0">
+          Only the first 1,001 pages can be browsed. Refine your search to see more.
+        </p>
+      )}
     </main>
   );
 }
