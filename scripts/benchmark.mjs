@@ -18,6 +18,12 @@ const CASES = [
     expectedItems: 20,
   },
   {
+    name: "page-0-baseline (page=0&size=100)",
+    path: "/api/products/search?page=0&size=100",
+    expectedTotal: 47506,
+    expectedItems: 100,
+  },
+  {
     name: "deep-page (page=1000&size=100)",
     path: "/api/products/search?page=1000&size=100",
     expectedTotal: 47506,

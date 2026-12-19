@@ -108,13 +108,13 @@ printSummary(
     .explain("executionStats")
 );
 
-// 3. Deep page: active=true, skip(99900).limit(100) (matches page=999, size=100)
+// 3. Deep page: active=true, skip(100000).limit(100) (matches page=1000, size=100)
 printSummary(
-  "find: deep page (active=true, skip=99900, limit=100)",
+  "find: deep page (active=true, skip=100000, limit=100)",
   products
     .find({ active: true })
     .sort({ nameKey: 1, _id: 1 })
-    .skip(99900)
+    .skip(100000)
     .limit(100)
     .explain("executionStats")
 );
@@ -140,7 +140,16 @@ printAggregateSummary(
   ])
 );
 
-// 6. COLLSCAN contrast: broad prefix forced to natural order
+// 6. Exact count: q=item, category=TOOLS (driver countDocuments aggregate form)
+printAggregateSummary(
+  "aggregate countDocuments: prefix + category (q=item, category=TOOLS)",
+  products.explain("executionStats").aggregate([
+    { $match: { active: true, category: "TOOLS", nameKey: { $gte: "item", $lt: "iten" } } },
+    { $group: { _id: 1, n: { $sum: 1 } } },
+  ])
+);
+
+// 7. COLLSCAN contrast: broad prefix forced to natural order
 printSummary(
   "find: broad prefix with hint({$natural: 1}) [COLLSCAN contrast]",
   products
