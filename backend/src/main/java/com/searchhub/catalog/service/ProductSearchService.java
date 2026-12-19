@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ProductSearchService {
@@ -32,8 +33,13 @@ public class ProductSearchService {
         }
 
         if (!searchQuery.prefix().isEmpty()) {
-            Criteria nameKeyCriteria = criteria.and("nameKey").gte(searchQuery.prefix());
-            SearchQueryParser.upperBound(searchQuery.prefix()).ifPresent(nameKeyCriteria::lt);
+            String prefix = searchQuery.prefix();
+            Optional<String> upperBound = SearchQueryParser.upperBound(prefix);
+            if (upperBound.isPresent()) {
+                criteria = criteria.and("nameKey").gte(prefix).lt(upperBound.get());
+            } else {
+                criteria = criteria.and("nameKey").gte(prefix);
+            }
         }
 
         long total = mongoTemplate.count(Query.query(criteria), ProductDocument.class);
