@@ -17,6 +17,12 @@ const CASES = [
     expectedTotal: 15834,
     expectedItems: 20,
   },
+  {
+    name: "deep-page (page=1000&size=100)",
+    path: "/api/products/search?page=1000&size=100",
+    expectedTotal: 47506,
+    expectedItems: 0,
+  },
 ];
 
 function percentile(sorted, p) {

@@ -53,6 +53,35 @@ function printSummary(label, explainResult) {
   print("");
 }
 
+function printAggregateSummary(label, explainResult) {
+  const firstStage = explainResult.stages?.[0];
+  if (firstStage?.$cursor) {
+    const cursor = firstStage.$cursor;
+    const winningPlan = cursor.queryPlanner?.winningPlan;
+    const stats = cursor.executionStats ?? {};
+    const stages = collectStages(winningPlan);
+    const trailingStages = explainResult.stages
+      .slice(1)
+      .map((stage) => Object.keys(stage)[0])
+      .join(" -> ");
+    const indexName = findIndexName(winningPlan) ?? "none";
+    const hasInMemorySort = stages.includes("SORT");
+
+    print(`=== ${label} ===`);
+    print(`winningStage:      ${stages.join(" -> ")}${trailingStages ? " -> " + trailingStages : ""}`);
+    print(`indexName:         ${indexName}`);
+    print(`totalKeysExamined: ${stats.totalKeysExamined}`);
+    print(`totalDocsExamined: ${stats.totalDocsExamined}`);
+    print(`nReturned:         ${stats.nReturned}`);
+    print(`executionTimeMs:   ${stats.executionTimeMillis}`);
+    print(`hasInMemorySort:   ${hasInMemorySort}`);
+    print("");
+    return;
+  }
+
+  printSummary(label, explainResult);
+}
+
 print(`Collection catalog.products count=${products.countDocuments()}, active=${products.countDocuments({ active: true })}`);
 print(`Indexes: ${products.getIndexes().map((idx) => idx.name).join(", ")}`);
 print("");
@@ -90,7 +119,7 @@ printSummary(
     .explain("executionStats")
 );
 
-// 4. Exact count: q=item
+// 4. Exact count: q=item (legacy count command form)
 printSummary(
   "count: broad prefix (q=item)",
   catalogDb.runCommand({
@@ -102,7 +131,16 @@ printSummary(
   })
 );
 
-// 5. COLLSCAN contrast: broad prefix forced to natural order
+// 5. Exact count: q=item (driver countDocuments aggregate form)
+printAggregateSummary(
+  "aggregate countDocuments: broad prefix (q=item)",
+  products.explain("executionStats").aggregate([
+    { $match: { active: true, nameKey: { $gte: "item", $lt: "iten" } } },
+    { $group: { _id: 1, n: { $sum: 1 } } },
+  ])
+);
+
+// 6. COLLSCAN contrast: broad prefix forced to natural order
 printSummary(
   "find: broad prefix with hint({$natural: 1}) [COLLSCAN contrast]",
   products
