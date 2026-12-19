@@ -304,6 +304,23 @@ class ProductSearchApiIT {
     }
 
     @Test
+    void tieBreakerOrdersByIdEvenWithoutCompoundIndex() throws Exception {
+        mongoTemplate.dropCollection(COLLECTION);
+        mongoTemplate.insert(doc("FIX-002", "Alpha Drill", Category.TOOLS, 12000, true));
+        mongoTemplate.insert(doc("FIX-001", "Alpha Drill", Category.TOOLS, 10000, true));
+
+        MvcResult result = mockMvc.perform(get("/api/products/search")
+                        .param("q", "alpha drill"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].priceCents").value(10000))
+                .andExpect(jsonPath("$.items[1].priceCents").value(12000))
+                .andReturn();
+
+        assertEquals(List.of("FIX-001", "FIX-002"), itemIds(result));
+    }
+
+    @Test
     void defaultBroadQueryPagesDeterministicallyOverActiveItems() throws Exception {
         MvcResult page0 = mockMvc.perform(get("/api/products/search"))
                 .andExpect(status().isOk())
