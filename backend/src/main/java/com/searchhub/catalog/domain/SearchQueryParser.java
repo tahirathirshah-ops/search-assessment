@@ -78,7 +78,7 @@ public final class SearchQueryParser {
         if (raw == null) {
             return defaultValue;
         }
-        if (raw.isEmpty()) {
+        if (!isAsciiDigits(raw)) {
             throw new InvalidSearchException(name + " must be an integer between " + min + " and " + max);
         }
         final int value;
@@ -91,5 +91,18 @@ public final class SearchQueryParser {
             throw new InvalidSearchException(name + " must be between " + min + " and " + max);
         }
         return value;
+    }
+
+    private static boolean isAsciiDigits(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 }

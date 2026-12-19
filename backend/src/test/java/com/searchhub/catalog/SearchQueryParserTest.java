@@ -77,15 +77,22 @@ class SearchQueryParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "-1", "1001", "abc", "1.5"})
+    @ValueSource(strings = {"", " ", "-1", "+1", "\u0663", "1001", "abc", "1.5"})
     void rejectsInvalidPage(String rawPage) {
         assertThrows(InvalidSearchException.class, () -> SearchQueryParser.parse(null, null, rawPage, null));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "0", "-1", "101", "abc", "2.5"})
+    @ValueSource(strings = {"", " ", "0", "-1", "+1", "\u0663", "101", "abc", "2.5"})
     void rejectsInvalidSize(String rawSize) {
         assertThrows(InvalidSearchException.class, () -> SearchQueryParser.parse(null, null, null, rawSize));
+    }
+
+    @Test
+    void acceptsLeadingZeroAsciiDigits() {
+        SearchQuery query = SearchQueryParser.parse(null, null, "01", "01");
+        assertEquals(1, query.page());
+        assertEquals(1, query.size());
     }
 
     @Test

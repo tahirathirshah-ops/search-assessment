@@ -142,6 +142,42 @@ class ProductSearchApiIT {
         assertEquals(List.of(), itemIds(wildcardResult));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"[", "(", "\\", "^", "$", "a.c", "a|b", "?"})
+    void regexMetacharactersAreTreatedLiterallyAndMatchNothing(String rawQ) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/products/search")
+                        .param("q", rawQ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andReturn();
+
+        assertEquals(List.of(), itemIds(result));
+    }
+
+    @Test
+    void eightyOneSpacesQueryAndBlankCategoryMatchAllActiveProducts() throws Exception {
+        MvcResult baseline = mockMvc.perform(get("/api/products/search"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(30))
+                .andReturn();
+        List<String> expectedIds = itemIds(baseline);
+
+        MvcResult spacesQ = mockMvc.perform(get("/api/products/search")
+                        .param("q", " ".repeat(81)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(30))
+                .andReturn();
+        assertEquals(expectedIds, itemIds(spacesQ));
+
+        MvcResult blankCategory = mockMvc.perform(get("/api/products/search")
+                        .param("category", "   "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(30))
+                .andReturn();
+        assertEquals(expectedIds, itemIds(blankCategory));
+    }
+
     @Test
     void a5_officeCategoryWithAlphaReturnsOnlyFix007() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/products/search")
